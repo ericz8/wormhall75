@@ -3,7 +3,7 @@ title: "wormhall75"
 github: "https://github.com/ericz8/wormhall75"
 description: "a 75% mechanical keyboard with 8 kHz polling rate and hall effect switches. i'm building it because i want an ultra-low latency keyboard for gaming that also sounds good. i also want to learn more about magnetic sensing circuits and high speed data."
 created_at: "2027-01-01"
-total_time: "1h"
+total_time: "3h 30m"
 ---
 
 # January 1, 2027: Initial top-down design and chip selection
@@ -14,3 +14,17 @@ First, I started off designing the circuits for the keyboard. Most 75% mechanica
 ![](https://fabricate.hackclub-assets.com/2bf073c481b0e2bb1d0ab9a3f289f8c08490bab896d1cb8a301bfb0eaebf529b/image-png/Screenshot%202027-01-01%20143036.png)
 
 **Total time spent: 1h**
+
+# January 1, 2027 (entry 2): Switch and sensor selection, beginning the schematic
+<!-- fabricate:entry 8804 -->
+
+One of the main things I wanted to figure out was which hall effect sensor to use. Since the MCU I am using has a USB 2.0 high speed port, we are given 500 mA of current. For keyboards, we need ratiometric linear hall effect sensors. After going onto the TI website and reading datasheets for the sensors that met my requirements, I found the DRV5055. This sensor is a good choice for me since it has a 5% sensitivity error and a huge sensitivity range. Furthermore, this sensor also draws very little power. When supplied with 3.3V, the sensor uses between 2-4 mA. Multiplying 4 by 81, we get 324 mA, under our 500 mA budget. On the data sheet, we see there are a few sensitivity options that I can choose for the sensor, but this decision must follow the specifications of the switch I use. Thus, I started on finding switches. After asking a friend interested in keyboards and doing some research, I found a few options. One option was the Lekker Tikken, which is found in the well-respected Wooting keyboard line. However, these switches take super long to ship. Another option was the Gateron Magnetic Jade Pro HE switches, but these were quite expensive, around 72 dollars for a pack of 90. A third option was the MMD C1 HE switches, but after looking at the datasheet, the magnet could reach up to 90.5 mT when fully pressed, and the A3 variant of the hall effect sensor supported up to 88 mT. Swapping to the A4 variant would compromise on sensitivity, so I ruled out the MMD C1. The final switch I settled on was the UR Ice Magnetic Ultra R2 switches, which have both an acceptable magnet strength and an acceptable price (40 dollars for 90 switches). 
+
+After these components were selected, I started working on the schematic. I used the easyeda2kicad script to turn the LCSC part number into a KiCad symbol. First, I made a subsheet for the mux, since it will need to be repeated 10 times. One interesting thing I noticed as I was wiring the mux was that although there exists a VSS pin 3 on the symbol, in the TI datasheet it is not connected. Thus, instead of connecting the VSS pin to GND like I usually would have, I put a no connect flag on it. I put global labels on the select pins, local labels on the key inputs, and a hierarchical label on the mux output. It was around now when I realized that while looking on JLCPCB, the only stock they had for the DRV5055 seemed to be of an older generation and used more than 2 times the current, so I went back to sensor shopping. After some searching, I found two candidates, the TMAG5253 from TI, and the HUAXIN HX6659ISO-B. They both have the same max current consumption of 5 mA, but the TI chip costs significantly more (70 dollars vs 50 dollars). A current consumption of 5 mA maximum is 5*81 mA total or a max current draw of 405 mA, which is still under 500 mA. Thus, I settled with the HUAXIN chip (although the datasheet is in Chinese...). An interesting feature of the TMAG5253 was that it had its own enable pin on every sensor, which would let us bypass the muxes. However, it takes around 20 microseconds to turn on, which is too slow to support 8 kHz polling. While importing this into KiCad, I also realized that I hadn't actually added the symbol library to the project, and so I was using the wrong symbol for the MUX. After changing the symbol, the errant VSS pin is gone. After that, I followed the data sheet to implement the hall effect sensors and gave them all bypass capacitors to reduce noise.
+
+![](https://fabricate.hackclub-assets.com/f1a1966e7824ea88822ca80147eccfaafba1a3a2f6e6b58d5a1f5ce01e1117a9/image-png/Screenshot%202027-01-01%20160501.png)
+![](https://fabricate.hackclub-assets.com/205b0b182bd6cb7b8cb126ad08f5eb56226ddf4185b7c2ea152771a28d15ef23/image-png/Screenshot%202027-01-01%20161304.png)
+![](https://fabricate.hackclub-assets.com/d601fe2fd2fec12aba73b63ec21c53dc3c83f00c285fd0abee009dcb7b7f185d/image-png/Screenshot%202027-01-01%20170248.png)
+![](https://fabricate.hackclub-assets.com/7fe38efe839e6008ce54c0efc225f04ac8280e1d0059a38fc0ae8b8d50aaee8e/image-png/Screenshot%202027-01-01%20170307.png)
+
+**Total time spent: 2h 30m**
